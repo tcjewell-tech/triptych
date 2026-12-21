@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Triptych</RootNamespace>
+    <AssemblyName>Triptych</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>../../assets/Triptych.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Description>Frame local photos across your Windows desktop.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Triptych.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Triptych/Triptych.csproj" />
+  <Project Path="tests/Triptych.Tests/Triptych.Tests.csproj" />
+</Solution>

@@ -1,0 +1,75 @@
+<Window x:Class="Triptych.PhotoLibrary"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Triptych" Width="826" Height="670" MinWidth="592" MinHeight="435" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Background="{StaticResource Base}" Foreground="{StaticResource Ink}" FontSize="13" FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Grid Margin="22,18,22,20" Background="{StaticResource Base}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
+            <Button x:Name="Import" Click="AddPhotos" DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Add photos…" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="Photo library" FontSize="22" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Destination" Margin="0,5,5,0" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,17,0,12">
+            <ComboBox DockPanel.Dock="Right" x:Name="SortBy" Width="172" AutomationProperties.Name="Sort photos" SelectedIndex="0" SelectionChanged="SortChanged">
+                <ComboBoxItem Content="Best fit"/>
+                <ComboBoxItem Content="Recently added"/>
+                <ComboBoxItem Content="File name"/>
+            </ComboBox>
+            <TextBlock DockPanel.Dock="Left" Text="Filter by file name" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBox x:Name="Filter" Margin="0,0,10,0" VerticalContentAlignment="Center" AutomationProperties.Name="Filter by file name" TextChanged="FilterChanged"/>
+        </DockPanel>
+        <ListBox x:Name="Gallery" Grid.Row="2" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Saved photos"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 SelectionChanged="SelectPhoto" MouseDoubleClick="UseOnDoubleClick" ScrollViewer.CanContentScroll="False">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Margin" Value="0,0,10,10"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="tile" Background="{StaticResource Panel}" BorderBrush="{StaticResource Divider}" BorderThickness="2" CornerRadius="8" Padding="9">
+                                    <ContentPresenter/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="tile" Property="Background" Value="{StaticResource Surface}"/></Trigger>
+                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="tile" Property="BorderBrush" Value="{StaticResource Sky}"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Width="211" ToolTip="{Binding Path}">
+                        <Border Height="116" Background="#0E141A" CornerRadius="4">
+                            <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Border>
+                        <TextBlock Foreground="{StaticResource Ink}" Margin="0,9,0,0" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Style="{StaticResource Small}" Margin="0,4,0,0" Text="{Binding Detail}"/>
+                        <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{Binding FitColor}" Text="{Binding FitText}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Grid.Row="2" x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE7AA;" Foreground="{StaticResource Sky}" FontSize="36" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="EmptyTitle" FontWeight="SemiBold" FontSize="18" Margin="0,14,0,8" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="EmptyHint" TextWrapping="Wrap" Foreground="{StaticResource Dim}" MaxWidth="380" TextAlignment="Center"/>
+        </StackPanel>
+        <TextBlock x:Name="Info" Grid.Row="3" Foreground="{StaticResource Dim}" Margin="0,9,0,16" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        <DockPanel Grid.Row="4" LastChildFill="False">
+            <Button x:Name="Use" DockPanel.Dock="Right" Click="Choose" Content="Use photo" IsDefault="True" Style="{StaticResource Primary}"/>
+            <Button DockPanel.Dock="Right" IsCancel="True" Content="Close" Margin="0,0,8,0"/>
+            <Button x:Name="Link" Content="Source link…" Click="SourceLink" Style="{StaticResource Quiet}"/>
+            <Button x:Name="Remove" Content="Remove from library" Click="RemovePhoto" Style="{StaticResource Quiet}"/>
+        </DockPanel>
+    </Grid>
+</Window>
