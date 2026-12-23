@@ -26,7 +26,7 @@ The **Mixed** preset splits the portrait monitor and links the two landscape mon
 - Open community links in your browser and keep an optional link to the original photo.
 - Apply all changed screens or just the selected screen. Undo the last application, including across restarts.
 
-Only photos you select appear in the library. All editing works offline. Triptych never signs into Reddit, scans your Downloads folder or fetches online images.
+Only photos you select appear in the library. All editing works offline. Triptych never signs into Reddit or scans your Downloads folder. It fetches an online image only when you select **Use this artwork**.
 
 ## Discover
 
@@ -38,7 +38,7 @@ The [black hole thumbnail](https://www.eso.org/public/images/eso1907a/) is cropp
 
 1. Pick a display, split region or span. **Preview crop** shows the centered Fill crop on the actual monitor rectangles. You can try a span before linking the screens.
 2. Use **Save link** or the star to keep a bookmark in **Saved links** and **Sources**. **View artwork** and **Open gallery** open your browser.
-3. Save a full-size image yourself. Select **Choose saved photo…** or **Span with saved photo…** to preview the local file in the editor. Only **Apply** changes the desktop.
+3. Select **Use this artwork** to download the full-size picture and open it in the editor. For a picture from another site, save it yourself and select **Choose saved photo…** or **Span with saved photo…**. Only **Apply** changes the desktop.
 
 ## Build
 
@@ -63,13 +63,13 @@ The resulting `dist\Triptych.exe` is an unsigned, self-contained Windows x64 exe
 
 ## Tests
 
-The test suite exercises the editor and renders real PNGs against a simulated desktop. It covers crop coordinates, panorama seams, split regions, profiles, changing displays and recovery after failed writes. Discover tests use the bundled artwork and capture outgoing link requests in memory without opening a browser.
+The test suite exercises the editor and renders real PNGs against a simulated desktop. It covers crop coordinates, panorama seams, split regions, profiles, changing displays and recovery after failed writes. Discover tests use the bundled artwork and capture outgoing link requests in memory without opening a browser. Artwork downloads are answered in memory too.
 
 ```powershell
 dotnet run --project tests/Triptych.Tests -c Release
 ```
 
-Add `-- --windows` to also read the active monitor layout and open the editor offscreen. This check reports each monitor, resolution and desktop position. It does not change the wallpaper.
+Add `-- --windows` to also read the active monitor layout and open the editor offscreen. This check reports each monitor, resolution and desktop position. It does not change the wallpaper. Add `-- --online` to download all 18 artworks from their galleries and compare each one with its listed size.
 
 ```powershell
 dotnet run --project tests/Triptych.Tests -c Release -- --windows
@@ -102,7 +102,7 @@ Use the arrow beside **Apply** to change only the selected display or linked gro
 
 ### Local data
 
-Triptych saves profiles, local paths, optional links and recovery information in `%LOCALAPPDATA%\Triptych\workspace.json`. It creates native-size files in the adjacent `Wallpapers` directory. Leave these files in place while Windows or Undo uses them. Removing a library entry does not delete the original.
+Triptych saves profiles, local paths, optional links and recovery information in `%LOCALAPPDATA%\Triptych\workspace.json`. It creates native-size files in the adjacent `Wallpapers` directory and keeps pictures from Discover in `Artwork`. Leave these files in place while Windows, a profile or Undo uses them. Removing a library entry does not delete the original.
 
 ### Windows positioning
 

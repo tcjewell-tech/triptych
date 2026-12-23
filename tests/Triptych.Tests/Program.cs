@@ -30,6 +30,7 @@ internal static partial class Program
             ImagePipeline();
             Transactions();
             if (args.Contains("--windows")) ReadWindows();
+            if (args.Contains("--online")) CheckLiveArtwork();
             Editor(args);
             Console.WriteLine($"PASS   {_checks} checks");
             return 0;

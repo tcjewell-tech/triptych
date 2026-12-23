@@ -114,6 +114,7 @@ internal static partial class Program
         window.Sections.SelectedItem = window.EditorTab;
         CheckCatalogActions(window, session);
         CheckDiscoverEdits(desk);
+        CheckArtworkDownloads(desk, folder);
         Console.WriteLine("PASS   Discover galleries, artwork, saved links, filters, splits and panorama previews");
     }
 

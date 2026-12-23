@@ -52,7 +52,7 @@
             <ColumnDefinition x:Name="RailWidth" Width="238"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
-        <Border Background="#191E25" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,1,0">
+        <Border x:Name="Rail" Background="#191E25" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,1,0">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
                 <StackPanel x:Name="Places" Margin="10,14,8,14" KeyboardNavigation.DirectionalNavigation="Cycle"/>
             </ScrollViewer>
@@ -123,8 +123,10 @@
                                 <TextBlock x:Name="WorkDimensions" Margin="0,16,0,4" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="WorkFit" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="SizeNote" FontSize="12" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,5,0,0"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,19,0,0">
-                                    <Button x:Name="ArtworkLink" Click="OpenArtwork" Style="{StaticResource Primary}" Content="View artwork  ↗"/>
+                                <Button x:Name="UseWork" Click="UseArtwork" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,16,0,8" Content="Use this artwork"
+                                        ToolTip="Download the full-size picture and open it in the editor"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="ArtworkLink" Click="OpenArtwork" Content="View artwork  ↗"/>
                                     <Button x:Name="PinWork" Click="SaveArtwork" Margin="8,0,0,0" AutomationProperties.Name="Save artwork link">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock x:Name="PinIcon" Style="{StaticResource Glyph}" FontSize="14"/>
@@ -182,6 +184,7 @@
             <Border x:Name="DiscoverFooter" Grid.Row="2" Background="{StaticResource Panel}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}" Padding="24,12">
                 <DockPanel>
                     <Button x:Name="ChooseLocal" Click="ChooseLocalClicked" DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Choose saved photo…"/>
+                    <Button x:Name="CancelDownload" Click="CancelClicked" DockPanel.Dock="Right" Content="Cancel" IsCancel="True" Visibility="Collapsed"/>
                     <TextBlock x:Name="Notice" Margin="0,0,14,0" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>
             </Border>

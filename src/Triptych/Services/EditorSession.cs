@@ -8,6 +8,7 @@ internal sealed class EditorSession
     private readonly IDesktop _system;
     private readonly Storage _storage;
     public Workspace Data { get; private set; }
+    public string ArtworkFolder => _storage.Artwork;
     public Desktop Snapshot { get; private set; }
     public DesktopLayout Draft { get; private set; }
     public string? Notice => Data.Pending != null

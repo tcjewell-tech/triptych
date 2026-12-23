@@ -25,6 +25,8 @@ public partial class DiscoverView : UserControl
     internal Recommendation? Selection => _featured;
     internal event Action<string>? Browse;
     internal event Action<DiscoverTarget>? Choose;
+    internal event Action<DiscoverTarget, Artwork>? Use;
+    internal event Action? Cancel;
 
     public DiscoverView()
     {
@@ -224,9 +226,10 @@ public partial class DiscoverView : UserControl
         Reset.Content = emptySaved ? "Browse artwork" : "Reset filters";
         ChooseLocal.IsEnabled = target?.CanUse == true;
         ChooseLocal.Content = target?.ProposedSpan != null ? "Span with saved photo…" : "Choose saved photo…";
-        Notice.Text = target?.CanUse == false ? "Span paused. Reconnect the missing display or unlink the span in the editor." :
-            target?.ProposedSpan != null ? "Choosing a photo creates this span in your draft. Unlink it to restore the separate layouts." :
-            "Save a picture in your browser, then choose the local file to frame it in the editor.";
+        UseWork.IsEnabled = target?.CanUse == true;
+        Say(target?.CanUse == false ? "Span paused. Reconnect the missing display or unlink the span in the editor." :
+            target?.ProposedSpan != null ? "Using a picture creates this span in your draft. Unlink it to restore the separate layouts." :
+            "Use this artwork opens the full-size picture in the editor. Your desktop changes only when you apply.");
         if (!preserveScroll) BrowseScroll.ScrollToTop();
     }
 
@@ -289,7 +292,7 @@ public partial class DiscoverView : UserControl
         if (((Button)sender).DataContext is Recommendation pick)
         {
             RefreshResults(pick.Work);
-            ArtworkLink.Focus();
+            UseWork.Focus();
         }
     }
 
@@ -367,14 +370,32 @@ public partial class DiscoverView : UserControl
             // and the scroll position intact when bookmarking several results.
             if (Saved) RefreshResults(_featured?.Work, preserveScroll: true);
             else StylePin(button, url);
-            Notice.Text = remove ? "Link removed from Sources." : "Link saved to Sources. No photo was downloaded.";
+            Say(remove ? "Link removed from Sources." : "Link saved to Sources. No photo was downloaded.");
         }
-        catch (Exception error) { Notice.Text = error.Message; }
+        catch (Exception error) { Say(error.Message, true); }
+    }
+
+    internal void Say(string text, bool warning = false)
+    {
+        Notice.Text = text;
+        Notice.Foreground = (Brush)FindResource(warning ? "Amber" : "Dim");
+    }
+
+    // The target and artwork must stay put until the picture arrives, so only Cancel is active.
+    internal void SetDownloading(bool active)
+    {
+        Rail.IsEnabled = Filters.IsEnabled = BrowseScroll.IsEnabled = !active;
+        ChooseLocal.Visibility = Shown(!active);
+        CancelDownload.Visibility = Shown(active);
+        if (active) CancelDownload.Focus();
+        else UseWork.Focus();
     }
 
     private void SaveGallery(object sender, RoutedEventArgs e) { if (_gallery?.Links is [var link]) SaveLink(PinGallery, link.Url); }
     private void SaveArtwork(object sender, RoutedEventArgs e) { if (_featured != null) SaveLink(PinWork, _featured.Work.Url); }
     private void OpenGallery(object sender, RoutedEventArgs e) { if (_gallery?.Links is [var link]) Browse?.Invoke(link.Url); }
     private void OpenArtwork(object sender, RoutedEventArgs e) { if (_featured != null) Browse?.Invoke(_featured.Work.Url); }
+    private void UseArtwork(object sender, RoutedEventArgs e) { if (_featured != null && Target != null) Use?.Invoke(Target, _featured.Work); }
+    private void CancelClicked(object sender, RoutedEventArgs e) => Cancel?.Invoke();
     private void ChooseLocalClicked(object sender, RoutedEventArgs e) { if (Target != null) Choose?.Invoke(Target); }
 }

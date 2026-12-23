@@ -16,6 +16,7 @@ internal sealed class Storage(string root)
     public static string DefaultRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triptych");
     public string StatePath { get; } = Path.Combine(root, "workspace.json");
     public string Output { get; } = Path.Combine(root, "Wallpapers");
+    public string Artwork { get; } = Path.Combine(root, "Artwork");
     public string? Notice { get; private set; }
 
     public Workspace Load()

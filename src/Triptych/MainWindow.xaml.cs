@@ -17,6 +17,8 @@ public partial class MainWindow : Window
     private readonly bool _observeDisplays;
     private bool _busy;
     private bool _syncing = true;
+    private CancellationTokenSource? _download;
+    internal Downloads Artwork { get; set; }
     private string? _profile;
     private string? _profileBaseline;
     private DesktopLayout Draft => _session.Draft;
@@ -31,6 +33,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         Discover.Browse += url => LaunchLink(this, url);
         Discover.Choose += SelectSavedPhoto;
+        Discover.Use += UseArtwork;
+        Discover.Cancel += () => _download?.Cancel();
+        Artwork = new Downloads(session.ArtworkFolder);
         var work = SystemParameters.WorkArea;
         Height = Math.Min(Height, Math.Max(MinHeight, work.Height - 44));
         Width = Math.Min(Width, Math.Max(MinWidth, work.Width - 44));
@@ -298,7 +303,8 @@ public partial class MainWindow : Window
 
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
-        if (_busy) { e.Cancel = true; return; }
+        if (_download != null) _download.Cancel();
+        else if (_busy) { e.Cancel = true; return; }
         if (!_observeDisplays || !_session.HasEdits || MatchesSavedProfile()) return;
         var dialog = new Prompt(this, "Keep this layout?", "The preview has unapplied changes. Save a profile to keep its photos and framing for later.", "Save as…");
         var discard = Ui.Button("Discard", "Quiet");

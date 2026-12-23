@@ -27,6 +27,37 @@ public partial class MainWindow
         if (file != null) PreviewLocalFile(target, file);
     });
 
+    private async void UseArtwork(DiscoverTarget target, Artwork work)
+    {
+        if (_busy || !target.CanUse) return;
+        using var cancel = new CancellationTokenSource();
+        _download = cancel;
+        _busy = true;
+        HeaderPanel.IsEnabled = false;
+        Discover.SetDownloading(true);
+        Discover.Say($"Getting {work.Title}…");
+        string? file = null;
+        Exception? error = null;
+        try
+        {
+            // Reports are queued, so a late one must not replace the final message.
+            file = await Artwork.GetAsync(work, new Progress<string>(text => { if (_download == cancel) Discover.Say(text); }), cancel.Token);
+        }
+        catch (Exception ex) { error = ex; }
+        _download = null;
+        _busy = false;
+        HeaderPanel.IsEnabled = true;
+        Discover.SetDownloading(false);
+        if (cancel.IsCancellationRequested) { Discover.Say("Download canceled."); return; }
+        try
+        {
+            if (error != null) throw error;
+            _session.Update(data => { data.RememberPhoto(file!); data.Photo(file!)!.Link ??= work.Url; });
+            PreviewLocalFile(target, file!);
+        }
+        catch (Exception ex) { Discover.Say(ex.Message, true); }
+    }
+
     internal void PreviewLocalFile(DiscoverTarget target, string file)
     {
         if (!target.CanUse) throw new InvalidOperationException("Reconnect the paused span or unlink it in the editor.");
