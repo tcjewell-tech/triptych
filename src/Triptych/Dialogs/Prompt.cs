@@ -138,7 +138,10 @@ internal static class Ui
         Foreground = (Brush)Application.Current.FindResource("Dim")
     };
 
-    public static void OpenMenu(FrameworkElement button, params (string Text, Action? Action)[] choices)
+    public static void OpenMenu(FrameworkElement button, params (string Text, Action? Action)[] choices) =>
+        CreateMenu(button, choices).IsOpen = true;
+
+    internal static ContextMenu CreateMenu(FrameworkElement button, params (string Text, Action? Action)[] choices)
     {
         var menu = new ContextMenu
         {
@@ -152,13 +155,21 @@ internal static class Ui
             if (text.Length == 0) { menu.Items.Add(new Separator()); continue; }
             var item = new MenuItem
             {
-                Header = new TextBlock { Text = text, MaxWidth = 470, TextTrimming = TextTrimming.CharacterEllipsis },
+                // Popups can inherit an icon font from an ellipsis or chevron button.
+                Header = new TextBlock
+                {
+                    Text = text,
+                    FontFamily = SystemFonts.MenuFontFamily,
+                    FontSize = SystemFonts.MenuFontSize,
+                    MaxWidth = 470,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                },
                 IsEnabled = execute != null
             };
             if (execute != null) item.Click += (_, _) => execute();
             menu.Items.Add(item);
         }
-        menu.IsOpen = true;
+        return menu;
     }
 
     public static string Color(Window owner, string title, string current)

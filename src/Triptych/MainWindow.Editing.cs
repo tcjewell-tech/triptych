@@ -176,15 +176,11 @@ public partial class MainWindow
         Rebuild(true, null, edge.Display.Id, edge.Address);
     }
 
-    private void OpenScreenMenu(object sender, RoutedEventArgs e)
-    {
-        var choices = new List<(string, Action?)>
-        {
-            ("Reset selected screen or span", () => ResetScreen(this, new())),
-            ("Match a disconnected display…", Draft.Screens.Keys.Any(id => Desktop.Find(id) == null) ? Reassign : null)
-        };
-        Ui.OpenMenu(ScreenMenu, choices.ToArray());
-    }
+    private void OpenScreenMenu(object sender, RoutedEventArgs e) => CreateScreenMenu().IsOpen = true;
+
+    internal ContextMenu CreateScreenMenu() => Ui.CreateMenu(ScreenMenu,
+        ("Reset selected screen or span", () => ResetScreen(this, new())),
+        ("Match a disconnected display…", Draft.Screens.Keys.Any(id => Desktop.Find(id) == null) ? Reassign : null));
 
     private void ResetScreen(object sender, RoutedEventArgs e)
     {

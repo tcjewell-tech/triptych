@@ -42,6 +42,7 @@ internal static partial class Program
             if (folder != null) Screenshot(root, Path.Combine(folder, name + ".png"));
         }
         Capture("desktop");
+        VerifyScreenMenu(window, folder);
         CheckDiscover(window, desk, session, folder);
         VerifyDialogs(window, session, images, folder);
         Check(window.Map.Selected?.Display.Id == "acer" && !window.ApplyButton.IsEnabled, "Default primary display.");
@@ -105,6 +106,25 @@ internal static partial class Program
         }
         app.Shutdown();
         Console.WriteLine("PASS   Native WPF editor, selection, crop controls, nested splits, preview and linked layouts");
+    }
+
+    private static void VerifyScreenMenu(MainWindow window, string? folder)
+    {
+        var menu = window.CreateScreenMenu();
+        // Model popup font inheritance without opening a native window or capturing the mouse.
+        menu.FontFamily = window.ScreenMenu.FontFamily;
+        menu.FontSize = window.ScreenMenu.FontSize;
+        menu.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Layout(menu, (int)Math.Ceiling(menu.DesiredSize.Width), (int)Math.Ceiling(menu.DesiredSize.Height));
+        var rows = menu.Items.Cast<MenuItem>().ToArray();
+        if (folder != null) Screenshot(menu, Path.Combine(folder, "screen-menu.png"));
+        Check(rows.Length == 2 && rows[0].IsEnabled && !rows[1].IsEnabled, "Unexpected display menu options.");
+        foreach (var row in rows)
+        {
+            var label = (TextBlock)row.Header;
+            Check(label.ActualWidth > 0 && label.FontFamily.Equals(SystemFonts.MenuFontFamily) && label.FontSize == SystemFonts.MenuFontSize,
+                $"Display menu label used {label.FontFamily} instead of the Windows menu font.");
+        }
     }
 
     private static void VerifyApply(MainWindow window, FakeDesktop desk, EditorSession session)
