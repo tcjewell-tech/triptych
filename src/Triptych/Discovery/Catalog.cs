@@ -1,7 +1,9 @@
+using System.Windows.Media.Imaging;
+
 namespace Triptych;
 
-// Url leads to the institution or artist's page. File is the full-size picture that
-// "Use this artwork" downloads. Previews are small, embedded
+// Url leads to the institution or artist's page. Files are the pictures that
+// "Use this artwork" can download. Previews are small, embedded
 // reference images. They never become photo-library entries or render inputs.
 internal enum LayoutExample { None, Ultrawide, Dual, Landscape, Triple }
 
@@ -10,11 +12,23 @@ internal sealed record Destination(string Name, string Url, string Hint, LayoutE
 internal sealed record Gallery(string Name, string Section, string Description,
     string? Cover, params Destination[] Links);
 
-internal sealed record Artwork(string Key, Gallery Gallery, string Title, string Credit,
-    int Width, int Height, string Url, string File, string Keywords, string? SizeNote = null)
+// Listed from smallest to largest. Bytes is the download size, or 0 when the source doesn't say.
+internal sealed record ArtFile(string Url, int Width, int Height, long Bytes)
 {
+    public const long Large = 10_000_000;
+    public string Megabytes => Bytes <= 0 ? "size unknown" : Bytes < 1_000_000 ? "under 1 MB" : $"{Bytes / 1e6:0} MB";
+    public string Label => $"{Width} × {Height} px  ·  {Megabytes}";
+}
+
+internal sealed record Artwork(string Key, Gallery Gallery, string Title, string Credit,
+    string Url, string Keywords, ArtFile[] Files, string? SizeNote = null, BitmapSource? Thumbnail = null)
+{
+    public int Width => Files[^1].Width;
+    public int Height => Files[^1].Height;
     public string Dimensions => $"{Width} × {Height}";
-    public string Preview => Catalog.Preview(Key);
+    // Only museum search results carry a thumbnail. Catalog previews are built into the app.
+    public bool Online => Thumbnail != null;
+    public BitmapSource Preview => Thumbnail ?? new BitmapImage(new Uri(Catalog.Preview(Key)));
     public string Attribution => Gallery == Catalog.Eso ? $"{Credit}  ·  CC BY 4.0" : Credit;
 }
 
@@ -81,77 +95,84 @@ internal static class Catalog
     // Pixel dimensions refer to the file available at the source, never the bundled preview.
     public static readonly Artwork[] Works =
     [
-        new("wave", Met, "The Great Wave", "Katsushika Hokusai", 3859, 2594,
+        new("wave", Met, "The Great Wave", "Katsushika Hokusai",
             "https://www.metmuseum.org/art/collection/search/45434",
-            "https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg",
-            "Under the Wave off Kanagawa Japan ocean blue ukiyo-e Fuji"),
-        new("shower", Met, "Sudden Shower over Shin-Ōhashi Bridge", "Utagawa Hiroshige", 2650, 3860,
+            "Under the Wave off Kanagawa Japan ocean blue ukiyo-e Fuji",
+            [new("https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg", 3859, 2594, 2355754)]),
+        new("shower", Met, "Sudden Shower over Shin-Ōhashi Bridge", "Utagawa Hiroshige",
             "https://www.metmuseum.org/art/collection/search/55433",
-            "https://images.metmuseum.org/CRDImages/as/original/DP130156.jpg",
-            "Edo rain Japan woodblock vertical portrait"),
-        new("mist", Cleveland, "Eight Views of Xiao-Xiang", "Japan, Momoyama period", 3400, 1348,
+            "Edo rain Japan woodblock vertical portrait",
+            [new("https://images.metmuseum.org/CRDImages/as/original/DP130156.jpg", 2650, 3860, 3043911)]),
+        new("mist", Cleveland, "Eight Views of Xiao-Xiang", "Japan, Momoyama period",
             "https://www.clevelandart.org/art/2015.483",
-            "https://openaccess-cdn.clevelandart.org/2015.483/2015.483_print.jpg",
-            "folding screen ink mist mountain ultrawide", "The museum’s JPEG. Its page also has a 345 MB TIFF."),
-        new("atacama", Eso, "Atacama Desert Panorama", "D. Schreiner and S. Degezelle/ESO", 13414, 3276,
+            "folding screen ink mist mountain ultrawide",
+            [new("https://openaccess-cdn.clevelandart.org/2015.483/2015.483_print.jpg", 3400, 1348, 1401627),
+             new("https://openaccess-cdn.clevelandart.org/2015.483/2015.483_full.tif", 17025, 6751, 344842368)]),
+        new("atacama", Eso, "Atacama Desert Panorama", "D. Schreiner and S. Degezelle/ESO",
             "https://www.eso.org/public/images/img_2303/",
-            "https://cdn.eso.org/images/large/img_2303.jpg",
-            "Chile desert dual screen span landscape"),
-        new("paranal", Eso, "Milky Way over Paranal", "A. Ghizzi Panizza/ESO", 11454, 3912,
+            "Chile desert dual screen span landscape",
+            [new("https://cdn.eso.org/images/publicationjpg/img_2303.jpg", 4000, 977, 3429076),
+             new("https://cdn.eso.org/images/large/img_2303.jpg", 13414, 3276, 51406115)]),
+        new("paranal", Eso, "Milky Way over Paranal", "A. Ghizzi Panizza/ESO",
             "https://www.eso.org/public/images/_DSC7187-Pano-CC/",
-            "https://cdn.eso.org/images/large/_DSC7187-Pano-CC.jpg",
-            "Paranal panorama night sky galaxy Chile ultrawide span"),
-        new("night-watch", Rijks, "The Night Watch", "Rembrandt van Rijn", 4800, 3985,
+            "Paranal panorama night sky galaxy Chile ultrawide span",
+            [new("https://cdn.eso.org/images/publicationjpg/_DSC7187-Pano-CC.jpg", 4000, 1366, 2275834),
+             new("https://cdn.eso.org/images/large/_DSC7187-Pano-CC.jpg", 11454, 3912, 15592960)]),
+        new("night-watch", Rijks, "The Night Watch", "Rembrandt van Rijn",
             "https://www.rijksmuseum.nl/en/collection/SK-C-5",
-            "https://iiif.micr.io/PJEZO/full/4800,/0/default.jpg",
-            "Dutch masters Amsterdam painting", "Measured at the museum’s 4800 px JPEG size."),
-        new("breeze", National, "Breezing Up (A Fair Wind)", "Winslow Homer", 4096, 2578,
+            "Dutch masters Amsterdam painting",
+            [new("https://iiif.micr.io/PJEZO/full/4800,/0/default.jpg", 4800, 3985, 2533793)]),
+        new("breeze", National, "Breezing Up (A Fair Wind)", "Winslow Homer",
             "https://www.nga.gov/artworks/30228-breezing-fair-wind",
-            "https://api.nga.gov/iiif/406b5d56-d196-4bb0-b2e0-5a2f6fd52d0a/full/!4096,4096/0/default.jpg",
-            "sailboat sea ocean sky"),
-        new("garden", National, "The Artist’s Garden at Vétheuil", "Claude Monet", 3273, 4096,
+            "sailboat sea ocean sky",
+            [new("https://api.nga.gov/iiif/406b5d56-d196-4bb0-b2e0-5a2f6fd52d0a/full/!4096,4096/0/default.jpg", 4096, 2578, 3318805)]),
+        new("garden", National, "The Artist’s Garden at Vétheuil", "Claude Monet",
             "https://www.nga.gov/artworks/52189-artists-garden-vetheuil",
-            "https://api.nga.gov/iiif/9fc88734-2f9a-4da8-8d46-2b570b201223/full/!4096,4096/0/default.jpg",
-            "sunflowers summer France Impressionism"),
-        new("terrace", National, "Minerva Terrace, Yellowstone", "Thomas Moran", 3265, 4096,
+            "sunflowers summer France Impressionism",
+            [new("https://api.nga.gov/iiif/9fc88734-2f9a-4da8-8d46-2b570b201223/full/!4096,4096/0/default.jpg", 3273, 4096, 6476018)]),
+        new("terrace", National, "Minerva Terrace, Yellowstone", "Thomas Moran",
             "https://www.nga.gov/artworks/156720-minerva-terrace-yellowstone",
-            "https://api.nga.gov/iiif/0f3113fd-1ec1-492e-bdff-b9367a07ceb0/full/!4096,4096/0/default.jpg",
-            "national park American landscape"),
-        new("footbridge", National, "The Japanese Footbridge", "Claude Monet", 4096, 3302,
+            "national park American landscape",
+            [new("https://api.nga.gov/iiif/0f3113fd-1ec1-492e-bdff-b9367a07ceb0/full/!4096,4096/0/default.jpg", 3265, 4096, 3916504)]),
+        new("footbridge", National, "The Japanese Footbridge", "Claude Monet",
             "https://www.nga.gov/artworks/74796-japanese-footbridge",
-            "https://api.nga.gov/iiif/0b9cefb5-1ee4-401a-8154-8d4039191a28/full/!4096,4096/0/default.jpg",
-            "pond green water lilies garden Giverny"),
-        new("saturn", Review, "The Planet Saturn", "Étienne Léopold Trouvelot · NYPL", 950, 786,
+            "pond green water lilies garden Giverny",
+            [new("https://api.nga.gov/iiif/0b9cefb5-1ee4-401a-8154-8d4039191a28/full/!4096,4096/0/default.jpg", 4096, 3302, 6352514)]),
+        new("saturn", Review, "The Planet Saturn", "Étienne Léopold Trouvelot · NYPL",
             "https://publicdomainreview.org/collection/the-trouvelot-astronomical-drawings-1882/",
-            "https://pdr-assets.b-cdn.net/collections/the-trouvelot-astronomical-drawings-1882/31528821821_fecea78c4c_b.jpg",
-            "1882 planets astronomy lithograph retro science", "Page image. See the library source for larger scans."),
-        new("yellow", Travel, "Yellowstone National Park", "Library of Congress", 4256, 5767,
+            "1882 planets astronomy lithograph retro science",
+            [new("https://pdr-assets.b-cdn.net/collections/the-trouvelot-astronomical-drawings-1882/31528821821_fecea78c4c_b.jpg", 950, 786, 88467)], "Page image. See the library source for larger scans."),
+        new("yellow", Travel, "Yellowstone National Park", "Library of Congress",
             "https://www.loc.gov/resource/ppmsca.13399/",
-            "https://tile.loc.gov/storage-services/master/pnp/ppmsca/13300/13399u.tif",
-            "geyser vintage travel poster USA WPA", "Dimensions for the full-size TIFF."),
-        new("carina", Eso, "The Carina Nebula", "ESO/J. Emerson/M. Irwin/J. Lewis", 11800, 12608,
+            "geyser vintage travel poster USA WPA",
+            [new("https://tile.loc.gov/storage-services/service/pnp/ppmsca/13300/13399v.jpg", 756, 1024, 139771),
+             new("https://tile.loc.gov/storage-services/master/pnp/ppmsca/13300/13399u.tif", 4256, 5767, 73642714)]),
+        new("carina", Eso, "The Carina Nebula", "ESO/J. Emerson/M. Irwin/J. Lewis",
             "https://www.eso.org/public/images/eso1828a/",
-            "https://cdn.eso.org/images/large/eso1828a.jpg",
-            "infrared space stars sky"),
-        new("black-hole", Eso, "First Image of a Black Hole", "EHT Collaboration", 7416, 4320,
+            "infrared space stars sky",
+            [new("https://cdn.eso.org/images/publicationjpg/eso1828a.jpg", 3744, 4000, 12042906),
+             new("https://cdn.eso.org/images/large/eso1828a.jpg", 11800, 12608, 71086129)]),
+        new("black-hole", Eso, "First Image of a Black Hole", "EHT Collaboration",
             "https://www.eso.org/public/images/eso1907a/",
-            "https://cdn.eso.org/images/large/eso1907a.jpg",
-            "astronomy M87 orange dark minimalist space"),
-        new("cubism", Earth, "Deep Blue Cubism", "USGS · Landsat 8", 3900, 4200,
+            "astronomy M87 orange dark minimalist space",
+            [new("https://cdn.eso.org/images/publicationjpg/eso1907a.jpg", 4000, 2330, 413166),
+             new("https://cdn.eso.org/images/large/eso1907a.jpg", 7416, 4320, 8043007)]),
+        new("cubism", Earth, "Deep Blue Cubism", "USGS · Landsat 8",
             "https://eros.usgs.gov/media-gallery/earth-as-art/6/deep-blue-cubism",
-            "https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/co/media_gallery/earth_art/deep-blue-cubism_jpg.zip",
-            "satellite abstract purple"),
-        new("fanned", Earth, "Fanned Out", "USGS · Landsat 8", 3900, 4200,
+            "satellite abstract purple",
+            [new("https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/co/media_gallery/earth_art/deep-blue-cubism_jpg.zip", 3900, 4200, 16093668)]),
+        new("fanned", Earth, "Fanned Out", "USGS · Landsat 8",
             "https://eros.usgs.gov/media-gallery/earth-as-art/6/fanned-out",
-            "https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/co/media_gallery/earth_art/fanned-out_jpg.zip",
-            "satellite abstract pink green"),
-        new("mars", Nasa, "Mars", "Courtesy NASA/JPL-Caltech", 2607, 3887,
+            "satellite abstract pink green",
+            [new("https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/co/media_gallery/earth_art/fanned-out_jpg.zip", 3900, 4200, 15698668)]),
+        new("mars", Nasa, "Mars", "Courtesy NASA/JPL-Caltech",
             "https://www.jpl.nasa.gov/images/mars-jpl-travel-poster/",
-            "https://d2pn8kiwq2w21t.cloudfront.net/original_images/mars.jpg",
-            "retro red space planets sci-fi"),
-        new("golden", Panoramas, "San Francisco, 1912", "Attributed to Gabriel Moulin · Library of Congress", 7154, 748,
+            "retro red space planets sci-fi",
+            [new("https://d2pn8kiwq2w21t.cloudfront.net/original_images/mars.jpg", 2607, 3887, 1823075)]),
+        new("golden", Panoramas, "San Francisco, 1912", "Attributed to Gabriel Moulin · Library of Congress",
             "https://www.loc.gov/resource/pan.6a35716/",
-            "https://tile.loc.gov/storage-services/master/pnp/pan/6a35000/6a35700/6a35716u.tif",
-            "California historical skyline panorama city black and white", "Dimensions for the full-size TIFF.")
+            "California historical skyline panorama city black and white",
+            [new("https://tile.loc.gov/storage-services/service/pnp/pan/6a35000/6a35700/6a35716r.jpg", 4017, 420, 676942),
+             new("https://tile.loc.gov/storage-services/master/pnp/pan/6a35000/6a35700/6a35716u.tif", 7154, 748, 16060010)])
     ];
 }

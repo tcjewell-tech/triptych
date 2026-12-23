@@ -22,16 +22,22 @@ internal sealed class Workspace
     public List<LibraryItem> Library { get; set; } = [];
     public List<string> Shortcuts { get; set; } = WebLinks.Defaults.Select(WebLinks.Community).ToList();
     public Dictionary<string, string> Favorites { get; set; } = [];
+    // Names for saved museum search results, by link. Catalog links have built-in names.
+    public Dictionary<string, string> LinkNames { get; set; } = [];
 
-    public void SetShortcut(string url, bool saved)
+    public string Caption(string url) => LinkNames.GetValueOrDefault(url) ?? Catalog.Caption(url);
+
+    public void SetShortcut(string url, bool saved, string? name = null)
     {
         url = WebLinks.Parse(url, false);
         if (saved)
         {
             if (!Shortcuts.Contains(url)) Shortcuts.Add(url);
+            if (name != null) LinkNames[url] = name;
             return;
         }
         Shortcuts.RemoveAll(link => link == url);
+        LinkNames.Remove(url);
         foreach (var key in Favorites.Where(p => p.Value == url).Select(p => p.Key).ToArray())
             Favorites.Remove(key);
     }

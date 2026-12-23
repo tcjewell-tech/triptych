@@ -58,9 +58,20 @@ internal sealed record DiscoverTarget(string Key, string Name, Box Bounds, Box[]
 internal sealed record Recommendation(Artwork Work, Framing Frame, bool Featured)
 {
     public string Caption => $"{Work.Title} · {Work.Gallery.Name} · {Work.Dimensions} · {Fit}";
-    public string Fit => Frame.Scale > 1
-        ? $"{Math.Ceiling((Frame.Scale - 1) * 100)}% enlargement"
-        : $"{Math.Round(Frame.Visible * 100)}% visible";
+    public string Fit => FitOf(Frame);
+    public static string FitOf(Framing frame) => frame.Scale > 1
+        ? $"{Math.Ceiling((frame.Scale - 1) * 100)}% enlargement"
+        : $"{Math.Round(frame.Visible * 100)}% visible";
+
+    // Prefer the smallest file that fills the screen. Stay under the large-download limit
+    // unless that would stretch the picture noticeably.
+    public static ArtFile BestFile(Artwork work, DiscoverTarget target)
+    {
+        double Scale(ArtFile f) => Framing.Calculate(new Picture(), f.Width, f.Height, target.Bounds, target.Visible).Scale;
+        return work.Files.FirstOrDefault(f => Scale(f) <= 1 && f.Bytes <= ArtFile.Large)
+            ?? work.Files.LastOrDefault(f => Scale(f) <= 1.5 && f.Bytes <= ArtFile.Large)
+            ?? work.Files.FirstOrDefault(f => Scale(f) <= 1) ?? work.Files[^1];
+    }
 
     public static bool Matches(string query, params string[] fields)
     {

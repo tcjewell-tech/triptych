@@ -12,7 +12,7 @@ internal static partial class Program
 {
     private static void Editor(string[] args)
     {
-        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var app = new App { Testing = true, ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         string? folder = null;
         int index = Array.IndexOf(args, "--visuals");

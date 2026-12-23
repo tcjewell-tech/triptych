@@ -115,6 +115,7 @@ internal static partial class Program
         CheckCatalogActions(window, session);
         CheckDiscoverEdits(desk);
         CheckArtworkDownloads(desk, folder);
+        CheckMuseumSearch(desk, folder);
         Console.WriteLine("PASS   Discover galleries, artwork, saved links, filters, splits and panorama previews");
     }
 

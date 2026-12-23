@@ -27,7 +27,7 @@ public partial class MainWindow
         if (file != null) PreviewLocalFile(target, file);
     });
 
-    private async void UseArtwork(DiscoverTarget target, Artwork work)
+    private async void UseArtwork(DiscoverTarget target, Artwork work, ArtFile choice)
     {
         if (_busy || !target.CanUse) return;
         using var cancel = new CancellationTokenSource();
@@ -41,7 +41,7 @@ public partial class MainWindow
         try
         {
             // Reports are queued, so a late one must not replace the final message.
-            file = await Artwork.GetAsync(work, new Progress<string>(text => { if (_download == cancel) Discover.Say(text); }), cancel.Token);
+            file = await Artwork.GetAsync(work, choice, new Progress<string>(text => { if (_download == cancel) Discover.Say(text); }), cancel.Token);
         }
         catch (Exception ex) { error = ex; }
         _download = null;
@@ -122,7 +122,7 @@ public partial class MainWindow
             sources.Items.Clear();
             foreach (var url in _session.Data.Shortcuts.OrderByDescending(u => u == Default()))
             {
-                var text = Catalog.Caption(url) + (url == Default() ? "    ·    Default" : "");
+                var text = _session.Data.Caption(url) + (url == Default() ? "    ·    Default" : "");
                 var item = new ListBoxItem
                 {
                     Tag = url,

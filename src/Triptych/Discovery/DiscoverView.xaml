@@ -73,7 +73,7 @@
                           HorizontalContentAlignment="Stretch" AutomationProperties.Name="Display or span for recommendations"
                           ToolTip="Preview a screen, region or panorama without changing your layout."/>
                 <Grid Grid.Column="1" Margin="10,0">
-                    <TextBox x:Name="Query" TextChanged="SearchChanged" Padding="34,1,30,1" Height="36" VerticalContentAlignment="Center"
+                    <TextBox x:Name="Query" KeyDown="QueryKey" TextChanged="SearchChanged" Padding="34,1,30,1" Height="36" VerticalContentAlignment="Center"
                              AutomationProperties.Name="Search art, artists and galleries" ToolTip="Search art, artists and galleries (Ctrl+F)"/>
                     <TextBlock IsHitTestVisible="False" Style="{StaticResource Glyph}" Foreground="{StaticResource Dim}" Text="&#xE721;" Margin="11,0,0,0"/>
                     <TextBlock x:Name="Placeholder" IsHitTestVisible="False" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -100,6 +100,10 @@
                         <TextBlock x:Name="Heading" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                     <TextBlock x:Name="Intro" TextWrapping="Wrap" Margin="0,0,0,14" Foreground="{StaticResource Dim}" LineHeight="19"/>
+                    <StackPanel x:Name="Online" Orientation="Horizontal" Margin="0,0,0,14">
+                        <Button x:Name="SearchOnline" Click="SearchOnlineClicked" Style="{StaticResource Subtle}" ToolTip="Search the full museum collections (Enter)"/>
+                        <TextBlock x:Name="OnlineStatus" Foreground="{StaticResource Dim}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
                     <Border x:Name="Feature" Background="{StaticResource Panel}" CornerRadius="10" BorderBrush="{StaticResource Divider}" BorderThickness="1">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -120,11 +124,14 @@
                                 <TextBlock x:Name="SourceName" Foreground="{StaticResource Sky}" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="WorkName" Margin="0,7,0,4" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="WorkCredit" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="WorkDimensions" Margin="0,16,0,4" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="WorkDimensions" Margin="0,13,0,4" FontWeight="SemiBold"/>
+                                <ComboBox x:Name="Sizes" Margin="0,11,0,5" MinHeight="32" HorizontalAlignment="Left" DisplayMemberPath="Label" SelectionChanged="FileChanged"
+                                          AutomationProperties.Name="Download size" ToolTip="Choose which file to download"/>
                                 <TextBlock x:Name="WorkFit" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="SizeNote" FontSize="12" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                <TextBlock x:Name="LargeFile" FontSize="12" Foreground="{StaticResource Amber}" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                 <Button x:Name="UseWork" Click="UseArtwork" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,16,0,8" Content="Use this artwork"
-                                        ToolTip="Download the full-size picture and open it in the editor"/>
+                                        ToolTip="Download the picture and open it in the editor"/>
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="ArtworkLink" Click="OpenArtwork" Content="View artwork  ↗"/>
                                     <Button x:Name="PinWork" Click="SaveArtwork" Margin="8,0,0,0" AutomationProperties.Name="Save artwork link">
@@ -172,6 +179,8 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <Button x:Name="MoreResults" Click="MoreClicked" HorizontalAlignment="Center" MinWidth="150" Margin="0,4,0,14" Content="More results"
+                            ToolTip="Get the next pictures from the museums"/>
                     <TextBlock x:Name="LinksHeading" Text="Gallery links" Style="{StaticResource Heading}" Margin="0,18,0,10"/>
                     <StackPanel x:Name="Links"/>
                     <StackPanel x:Name="Empty" HorizontalAlignment="Center" Margin="0,62,0,30">

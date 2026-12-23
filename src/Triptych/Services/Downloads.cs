@@ -12,10 +12,10 @@ internal sealed class Downloads(string folder, HttpMessageHandler? handler = nul
         DefaultRequestHeaders = { { "User-Agent", "Triptych/1.0" } }
     };
 
-    public async Task<string> GetAsync(Artwork work, IProgress<string> progress, CancellationToken cancel)
+    public async Task<string> GetAsync(Artwork work, ArtFile choice, IProgress<string> progress, CancellationToken cancel)
     {
-        bool zip = work.File.EndsWith(".zip", StringComparison.Ordinal);
-        var path = Path.Combine(folder, work.Title + (zip ? ".jpg" : Path.GetExtension(work.File)));
+        bool zip = choice.Url.EndsWith(".zip", StringComparison.Ordinal);
+        var path = Path.Combine(folder, FileName(work, choice) + (zip ? ".jpg" : Path.GetExtension(choice.Url)));
         if (await Task.Run(() => Readable(path), cancel)) return path;
 
         // Fixed names let the next attempt overwrite anything left by a crash.
@@ -23,7 +23,7 @@ internal sealed class Downloads(string folder, HttpMessageHandler? handler = nul
         try
         {
             Directory.CreateDirectory(folder);
-            await Fetch(work, part, progress, cancel);
+            await Fetch(work, choice, part, progress, cancel);
             await Task.Run(() =>
             {
                 if (zip) Unzip(part, picture);
@@ -47,6 +47,14 @@ internal sealed class Downloads(string folder, HttpMessageHandler? handler = nul
         }
     }
 
+    // Museum titles repeat and can hold any character, so search results also carry their record number.
+    internal static string FileName(Artwork work, ArtFile choice)
+    {
+        var title = string.Concat(work.Title.Split(Path.GetInvalidFileNameChars()));
+        if (work.Online) title = $"{(title.Length > 80 ? title[..80] : title).Trim()} ({work.Key})";
+        return $"{title} {choice.Width}x{choice.Height}";
+    }
+
     private static bool Readable(string path)
     {
         if (!File.Exists(path)) return false;
@@ -54,9 +62,9 @@ internal sealed class Downloads(string folder, HttpMessageHandler? handler = nul
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }
     }
 
-    private async Task Fetch(Artwork work, string part, IProgress<string> progress, CancellationToken cancel)
+    private async Task Fetch(Artwork work, ArtFile choice, string part, IProgress<string> progress, CancellationToken cancel)
     {
-        using var response = await _http.GetAsync(work.File, HttpCompletionOption.ResponseHeadersRead, cancel);
+        using var response = await _http.GetAsync(choice.Url, HttpCompletionOption.ResponseHeadersRead, cancel);
         response.EnsureSuccessStatusCode();
         var total = response.Content.Headers.ContentLength;
         await using var source = await response.Content.ReadAsStreamAsync(cancel);

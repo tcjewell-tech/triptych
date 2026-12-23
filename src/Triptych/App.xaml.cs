@@ -8,9 +8,13 @@ public partial class App : Application
 {
     private Mutex? _instance;
 
+    // Normal startup opens a window on the real desktop, or quits when Triptych is already open.
+    internal bool Testing { get; init; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (Testing) return;
         _instance = new Mutex(false, @"Local\Triptych.WallpaperEditor.1", out bool first);
         if (!first)
         {

@@ -50,7 +50,7 @@ internal sealed class Storage(string root)
                     ?? throw new InvalidDataException("Missing workspace.");
         if (state.Version != 1) throw new NotSupportedException("This workspace was saved by a different version of Triptych.");
         if (state.Applied == null || state.Profiles == null || state.Library == null || state.LastFiles == null ||
-            state.Shortcuts == null || state.Favorites == null || state.UnconfirmedFiles == null ||
+            state.Shortcuts == null || state.Favorites == null || state.LinkNames == null || state.LinkNames.Values.Any(string.IsNullOrWhiteSpace) || state.UnconfirmedFiles == null ||
             state.Library.Any(p => string.IsNullOrWhiteSpace(p?.Path)) || state.Shortcuts.Any(string.IsNullOrWhiteSpace) ||
             state.Profiles.Any(p => string.IsNullOrWhiteSpace(p?.Name)) || state.UnconfirmedFiles.Values.Any(f => f == null))
             throw new InvalidDataException("Incomplete workspace.");

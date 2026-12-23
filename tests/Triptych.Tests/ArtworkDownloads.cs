@@ -24,7 +24,7 @@ internal static partial class Program
 
     private static void CheckArtworkDownloads(FakeDesktop desk, string? folder)
     {
-        Check(Catalog.Works.All(w => WebLinks.Parse(w.File, false) == w.File), "Artwork files must be canonical HTTPS URLs.");
+        Check(Catalog.Works.SelectMany(w => w.Files).All(f => WebLinks.Parse(f.Url, false) == f.Url && f.Bytes > 0), "Artwork files must be canonical HTTPS URLs.");
         Check(Catalog.Works.Select(w => w.Title).Distinct().Count() == Catalog.Works.Length &&
             Catalog.Works.All(w => w.Title.IndexOfAny(Path.GetInvalidFileNameChars()) < 0), "Titles name the saved files.");
 
@@ -74,7 +74,7 @@ internal static partial class Program
             Finish();
             var wave = Catalog.Works.Single(w => w.Key == "wave");
             var path = Saved().Single();
-            Check(direct.Requests.SequenceEqual([wave.File]) && Path.GetFileName(path) == "The Great Wave.jpg", "Download the featured artwork once.");
+            Check(direct.Requests.SequenceEqual([wave.Files.Single().Url]) && Path.GetFileName(path) == "The Great Wave 3859x2594.jpg", "Download the featured artwork once.");
             Check(window.Sections.SelectedItem == window.EditorTab && session.Draft.Screens["acer"].Root.Picture.Path == path &&
                 session.Dirty().SetEquals(["acer"]), "The artwork must open in the editor on the chosen display.");
             Check(session.Data.Library.Single().Link == wave.Url && desk.Writes.Count == 0, "Keep the source link and leave the desktop alone.");
@@ -94,8 +94,8 @@ internal static partial class Program
             using (var entry = zip.CreateEntry("../deep-blue-cubism.jpg").Open()) entry.Write(picture);
             Use(new FakeWeb((_, _) => Task.FromResult(Serve(archive.ToArray()))));
             Finish();
-            Check(Saved().Select(Path.GetFileName).Order().SequenceEqual(["Deep Blue Cubism.jpg", "The Great Wave.jpg"]), "Take only the picture from a ZIP file.");
-            Check(session.Draft.Group("acer")?.Members.Length == 2 && window.Map.Selected?.Picture.Path == Path.Combine(session.ArtworkFolder, "Deep Blue Cubism.jpg"),
+            Check(Saved().Select(Path.GetFileName).Order().SequenceEqual(["Deep Blue Cubism 3900x4200.jpg", "The Great Wave 3859x2594.jpg"]), "Take only the picture from a ZIP file.");
+            Check(session.Draft.Group("acer")?.Members.Length == 2 && window.Map.Selected?.Picture.Path == Path.Combine(session.ArtworkFolder, "Deep Blue Cubism 3900x4200.jpg"),
                 "Using an artwork on a proposed span must link its screens.");
         }
         finally { SynchronizationContext.SetSynchronizationContext(old); }
@@ -107,13 +107,14 @@ internal static partial class Program
     private static void CheckLiveArtwork()
     {
         var downloads = new Downloads(Path.Combine(Root, "live-artwork"));
-        Task.WhenAll(Catalog.Works.Select(async work =>
+        Task.WhenAll(Catalog.Works.SelectMany(w => w.Files.Select(f => (w, f))).Select(async item =>
         {
-            var photo = PhotoReader.Read(await downloads.GetAsync(work, new Progress<string>(), default), 64);
-            if (photo.Width != work.Width || photo.Height != work.Height)
-                throw new InvalidOperationException($"{work.Title} is {photo.Width} × {photo.Height}, not {work.Dimensions}.");
+            var (work, file) = item;
+            var photo = PhotoReader.Read(await downloads.GetAsync(work, file, new Progress<string>(), default), 64);
+            if (photo.Width != file.Width || photo.Height != file.Height)
+                throw new InvalidOperationException($"{work.Title} is {photo.Width} × {photo.Height}, not {file.Label}.");
         })).GetAwaiter().GetResult();
         Check(true, "");
-        Console.WriteLine($"PASS   {Catalog.Works.Length} live artwork downloads match their listed sizes");
+        Console.WriteLine($"PASS   {Catalog.Works.Sum(w => w.Files.Length)} live artwork downloads match their listed sizes");
     }
 }
