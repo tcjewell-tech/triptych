@@ -9,6 +9,30 @@
     <SolidColorBrush x:Key="Sky" Color="#86D6FF"/>
     <SolidColorBrush x:Key="Amber" Color="#FFD09A"/>
     <SolidColorBrush x:Key="Danger" Color="#FFADA6"/>
+    <Style x:Key="WorkspaceTab" TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource Dim}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Tab" Background="Transparent" CornerRadius="6" BorderThickness="1" Padding="13,7">
+                        <ContentPresenter ContentSource="Header" VerticalAlignment="Center" TextElement.FontWeight="SemiBold"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource Surface}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource Sky}"/>
+                            <Setter TargetName="Tab" Property="Background" Value="#273E50"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource Sky}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <DrawingBrush x:Key="Dots" Viewport="0,0,16,16" ViewportUnits="Absolute" TileMode="Tile" Stretch="None">
         <DrawingBrush.Drawing>
             <DrawingGroup>

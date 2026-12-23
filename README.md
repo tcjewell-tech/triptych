@@ -21,11 +21,24 @@ The **Mixed** preset splits the portrait monitor and links the two landscape mon
 - Mix split regions and panoramas in the same layout.
 - Tune Fill or Fit, crop position, zoom, dimming and the background color.
 - Save, load, rename and duplicate profiles.
+- Browse Discover for artwork that suits a display, a split region or a panorama.
 - Add selected files to a local photo library, filter by name and sort for fit.
 - Open community links in your browser and keep an optional link to the original photo.
 - Apply all changed screens or just the selected screen. Undo the last application, including across restarts.
 
 Only photos you select appear in the library. All editing works offline. Triptych never signs into Reddit, scans your Downloads folder or fetches online images.
+
+## Discover
+
+![Discover showing an artwork preview and gallery list](assets/discover.png)
+
+The [black hole thumbnail](https://www.eso.org/public/images/eso1907a/) is cropped from an image by EHT Collaboration, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [all artwork credits](docs/discover.md#artwork-credits).
+
+**Discover** features [12 galleries and 18 hand-picked works](docs/discover.md). Browse the previews offline, search for an artist, or select a gallery for its browser links. The resolution menu filters the included artwork. The full collections are available on the galleries’ websites.
+
+1. Pick a display, split region or span. **Preview crop** shows the centered Fill crop on the actual monitor rectangles. You can try a span before linking the screens.
+2. Use **Save link** or the star to keep a bookmark in **Saved links** and **Sources**. **View artwork** and **Open gallery** open your browser.
+3. Save a full-size image yourself. Select **Choose saved photo…** or **Span with saved photo…** to preview the local file in the editor. Only **Apply** changes the desktop.
 
 ## Build
 
@@ -50,7 +63,7 @@ The resulting `dist\Triptych.exe` is an unsigned, self-contained Windows x64 exe
 
 ## Tests
 
-The test suite exercises the editor and renders real PNGs against a simulated desktop. It covers crop coordinates, panorama seams, split regions, profiles, changing displays and recovery after failed writes.
+The test suite exercises the editor and renders real PNGs against a simulated desktop. It covers crop coordinates, panorama seams, split regions, profiles, changing displays and recovery after failed writes. Discover tests use the bundled artwork and capture outgoing link requests in memory without opening a browser.
 
 ```powershell
 dotnet run --project tests/Triptych.Tests -c Release
@@ -75,11 +88,13 @@ Use the arrow beside **Apply** to change only the selected display or linked gro
 
 | Shortcut | Action |
 | --- | --- |
+| Ctrl+1, Ctrl+2 | Switch to Editor or Discover |
+| Ctrl+F | Focus the search box in Discover |
 | Ctrl+O, Ctrl+L | Choose a photo or open the library |
 | Ctrl+S, Ctrl+Shift+S | Save the profile or save a new copy |
 | Arrow keys, Shift+Arrow | Pan the selected photo by 4 or 40 pixels while the map has focus |
 | F5 | Refresh displays and local photos |
-| Ctrl+Enter | Apply all changes |
+| Ctrl+Enter | Apply all changes in the editor |
 
 ### Photo sources
 

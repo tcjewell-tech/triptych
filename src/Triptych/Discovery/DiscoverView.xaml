@@ -1,0 +1,190 @@
+<UserControl x:Class="Triptych.DiscoverView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:Triptych"
+    Background="{StaticResource Base}" Foreground="{StaticResource Ink}"
+    UseLayoutRounding="True" SizeChanged="Resize">
+    <UserControl.Resources>
+        <Style x:Key="Place" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#D2DCE7"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Item" Padding="10,5" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Item" Property="Background" Value="{StaticResource Surface}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Item" Property="Background" Value="#263D50"/>
+                                <Setter Property="Foreground" Value="{StaticResource Sky}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Item" Property="BorderBrush" Value="{StaticResource Sky}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Tile" TargetType="Button" BasedOn="{StaticResource Quiet}">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="{StaticResource Panel}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="Margin" Value="6,0,6,14"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource Sky}"/>
+                    <Setter Property="Background" Value="{StaticResource Surface}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="RailWidth" Width="238"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Border Background="#191E25" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+                <StackPanel x:Name="Places" Margin="10,14,8,14" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+            </ScrollViewer>
+        </Border>
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid x:Name="Filters" Margin="24,19,24,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="Targets" MinHeight="36" VerticalAlignment="Center" DisplayMemberPath="Label" SelectionChanged="TargetChanged"
+                          HorizontalContentAlignment="Stretch" AutomationProperties.Name="Display or span for recommendations"
+                          ToolTip="Preview a screen, region or panorama without changing your layout."/>
+                <Grid Grid.Column="1" Margin="10,0">
+                    <TextBox x:Name="Query" TextChanged="SearchChanged" Padding="34,1,30,1" Height="36" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Search art, artists and galleries" ToolTip="Search art, artists and galleries (Ctrl+F)"/>
+                    <TextBlock IsHitTestVisible="False" Style="{StaticResource Glyph}" Foreground="{StaticResource Dim}" Text="&#xE721;" Margin="11,0,0,0"/>
+                    <TextBlock x:Name="Placeholder" IsHitTestVisible="False" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Margin="35,0,6,0" Foreground="{StaticResource Dim}" Text="Search art and galleries"/>
+                    <Button x:Name="ClearSearch" HorizontalAlignment="Right" Style="{StaticResource IconButton}" Content="&#xE711;"
+                            FontSize="11" Click="ClearClicked" Visibility="Collapsed" AutomationProperties.Name="Clear search"/>
+                </Grid>
+                <ComboBox Grid.Column="2" x:Name="Resolution" MinWidth="151" MinHeight="36" VerticalAlignment="Center" SelectedIndex="0" SelectionChanged="SizeChangedFilter"
+                          AutomationProperties.Name="Minimum artwork resolution" ToolTip="Minimum photo size in either orientation">
+                    <ComboBoxItem Content="All resolutions"/>
+                    <ComboBoxItem Content="No enlargement"/>
+                    <ComboBoxItem Content="4K or larger" ToolTip="At least 3840 × 2160 in either orientation"/>
+                    <ComboBoxItem Content="6K or larger" ToolTip="At least 5760 × 3240 in either orientation"/>
+                    <ComboBoxItem Content="8K or larger" ToolTip="At least 7680 × 4320 in either orientation"/>
+                </ComboBox>
+            </Grid>
+            <ScrollViewer x:Name="BrowseScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+                <StackPanel x:Name="Results" Margin="24,0,24,12">
+                    <DockPanel Margin="0,1,0,14">
+                        <StackPanel x:Name="GalleryTools" Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button x:Name="GalleryLink" Click="OpenGallery" Style="{StaticResource Subtle}" Content="Open gallery  ↗" Margin="4,0,5,0"/>
+                            <Button x:Name="PinGallery" Click="SaveGallery" Style="{StaticResource IconButton}" AutomationProperties.Name="Save gallery to Sources"/>
+                        </StackPanel>
+                        <TextBlock x:Name="Heading" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <TextBlock x:Name="Intro" TextWrapping="Wrap" Margin="0,0,0,14" Foreground="{StaticResource Dim}" LineHeight="19"/>
+                    <Border x:Name="Feature" Background="{StaticResource Panel}" CornerRadius="10" BorderBrush="{StaticResource Divider}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.48*"/>
+                                <ColumnDefinition Width="*" MinWidth="280"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid x:Name="PreviewArea" Background="#0D1117" ClipToBounds="True" SizeChanged="ClipPreview">
+                                <Border Margin="-36" Opacity=".32" IsHitTestVisible="False">
+                                    <Border.Background><ImageBrush x:Name="Ambient" Stretch="UniformToFill"/></Border.Background>
+                                    <Border.Effect><BlurEffect Radius="30"/></Border.Effect>
+                                </Border>
+                                <Border RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Border.Background><ImageBrush x:Name="FeatureImage" Stretch="Uniform"/></Border.Background>
+                                </Border>
+                                <Button x:Name="ToggleCrop" Click="ChangePreview" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" Background="#DE101820" BorderBrush="#44606D" Content="Preview fit"/>
+                            </Grid>
+                            <StackPanel x:Name="FeatureText" Grid.Column="1" Margin="24,18" VerticalAlignment="Center">
+                                <TextBlock x:Name="SourceName" Foreground="{StaticResource Sky}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="WorkName" Margin="0,7,0,4" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="WorkCredit" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="WorkDimensions" Margin="0,16,0,4" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="WorkFit" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="SizeNote" FontSize="12" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,19,0,0">
+                                    <Button x:Name="ArtworkLink" Click="OpenArtwork" Style="{StaticResource Primary}" Content="View artwork  ↗"/>
+                                    <Button x:Name="PinWork" Click="SaveArtwork" Margin="8,0,0,0" AutomationProperties.Name="Save artwork link">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="PinIcon" Style="{StaticResource Glyph}" FontSize="14"/>
+                                            <TextBlock x:Name="PinText"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <DockPanel x:Name="ListHeading" Margin="0,20,0,11">
+                        <TextBlock x:Name="Total" DockPanel.Dock="Right" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+                        <TextBlock Style="{StaticResource Heading}" Text="More to explore"/>
+                    </DockPanel>
+                    <ItemsControl x:Name="Works" Margin="-6,0,-6,0" KeyboardNavigation.DirectionalNavigation="Contained">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding ColumnCount, RelativeSource={RelativeSource AncestorType={x:Type local:DiscoverView}}}"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource Tile}" Click="SelectArtwork" ToolTip="{Binding Caption}" AutomationProperties.Name="{Binding Caption}">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border CornerRadius="6,6,0,0" Height="123">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="{Binding Work.Preview}" Stretch="UniformToFill"/>
+                                            </Border.Background>
+                                        </Border>
+                                        <StackPanel Grid.Row="1" Margin="11,9,11,10">
+                                            <TextBlock Text="{Binding Work.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Work.Attribution}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            <TextBlock Style="{StaticResource Small}" Margin="0,3,0,0" Foreground="{StaticResource Sky}">
+                                                <Run Text="{Binding Work.Dimensions, Mode=OneWay}"/><Run Text="   ·   "/><Run Text="{Binding Fit, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="LinksHeading" Text="Gallery links" Style="{StaticResource Heading}" Margin="0,18,0,10"/>
+                    <StackPanel x:Name="Links"/>
+                    <StackPanel x:Name="Empty" HorizontalAlignment="Center" Margin="0,62,0,30">
+                        <TextBlock TextAlignment="Center" x:Name="EmptyTitle" Style="{StaticResource Heading}"/>
+                        <TextBlock TextAlignment="Center" x:Name="EmptyHint" Foreground="{StaticResource Dim}" Margin="0,7,0,15" TextWrapping="Wrap"/>
+                        <Button x:Name="Reset" HorizontalAlignment="Center" Click="ResetClicked" Content="Reset filters"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <Border x:Name="DiscoverFooter" Grid.Row="2" Background="{StaticResource Panel}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}" Padding="24,12">
+                <DockPanel>
+                    <Button x:Name="ChooseLocal" Click="ChooseLocalClicked" DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Choose saved photo…"/>
+                    <TextBlock x:Name="Notice" Margin="0,0,14,0" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

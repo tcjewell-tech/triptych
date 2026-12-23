@@ -30,15 +30,26 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Canvas Width="32" Height="24" Margin="0,0,10,0">
                         <Rectangle Fill="#80D5FF" Width="7" Height="24" RadiusX="1.5" RadiusY="1.5"/>
                         <Rectangle Canvas.Left="10" Canvas.Top="4" Width="9" Height="15" Fill="#E0EFFF" RadiusX="1.5" RadiusY="1.5"/>
                         <Rectangle Canvas.Left="22" Canvas.Top="4" Width="10" Height="15" Fill="#A5ADFC" RadiusX="1.5" RadiusY="1.5"/>
                     </Canvas>
                     <TextBlock Text="Triptych" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="21"/>
-                    <Border Style="{StaticResource VerticalRule}" Margin="20,0"/>
-                    <Button Width="196" x:Name="ProfilePicker" Click="ShowProfiles" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Load profile">
+                    <Border Style="{StaticResource VerticalRule}" Margin="18,0,12,0"/>
+                    <TabControl x:Name="Sections" SelectedIndex="0" SelectionChanged="SectionChanged" AutomationProperties.Name="Workspace">
+                        <TabControl.Template>
+                            <ControlTemplate TargetType="TabControl">
+                                <StackPanel IsItemsHost="True" Orientation="Horizontal" KeyboardNavigation.TabNavigation="Once"/>
+                            </ControlTemplate>
+                        </TabControl.Template>
+                        <TabItem x:Name="EditorTab" Header="Editor" Style="{StaticResource WorkspaceTab}" ToolTip="Edit your display layout (Ctrl+1)"/>
+                        <TabItem x:Name="DiscoverTab" Header="Discover" Style="{StaticResource WorkspaceTab}" ToolTip="Browse artwork and galleries (Ctrl+2)"/>
+                    </TabControl>
+                </StackPanel>
+                <StackPanel x:Name="ProfileTools" Orientation="Horizontal" Margin="14,0,0,0">
+                    <Button Width="180" x:Name="ProfilePicker" Click="ShowProfiles" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Load profile">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" FontSize="11" FontFamily="Segoe Fluent Icons" VerticalAlignment="Center"/>
                             <TextBlock x:Name="ProfileName" Margin="0,0,8,0" Text="Current desktop" TextTrimming="CharacterEllipsis"/>
@@ -50,6 +61,7 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+        <local:DiscoverView x:Name="Discover" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed"/>
 
         <ScrollViewer Grid.Row="1" x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       PanningMode="VerticalOnly" CanContentScroll="False">

@@ -7,6 +7,48 @@ namespace Triptych;
 
 public partial class MainWindow
 {
+    private bool Discovering => Sections.SelectedItem == DiscoverTab;
+    private DiscoverTarget CurrentTarget => Discovering && Discover.Target != null
+        ? Discover.Target : DiscoverTarget.FromPiece(Selected, Desktop);
+
+    private void SectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Discover == null || Map?.Selected == null || e.OriginalSource != Sections) return;
+        bool browse = Discovering;
+        EditorScroll.Visibility = FooterPanel.Visibility = ProfileTools.Visibility = browse ? Visibility.Collapsed : Visibility.Visible;
+        Discover.Visibility = browse ? Visibility.Visible : Visibility.Collapsed;
+        if (browse) Discover.ShowFor(_session, Scene, Selected, Map.Multi);
+    }
+
+    private void SelectSavedPhoto(DiscoverTarget target) => Guard(() =>
+    {
+        if (!target.CanUse) return;
+        var file = PickFile();
+        if (file != null) PreviewLocalFile(target, file);
+    });
+
+    internal void PreviewLocalFile(DiscoverTarget target, string file)
+    {
+        if (!target.CanUse) throw new InvalidOperationException("Reconnect the paused span or unlink it in the editor.");
+        if (target.ProposedSpan is { } members)
+        {
+            _ = PhotoReader.Read(file, 1280);
+            var changed = Draft.Copy();
+            changed.Link(Desktop, members, new Picture { Path = file });
+            _session.Update(data => data.RememberPhoto(file));
+            _session.Load(changed);
+            Map.Multi.Clear();
+            Rebuild(true, "Panorama ready to frame. Apply when you're ready.", members[0]);
+        }
+        else
+        {
+            var piece = Scene.Pieces.Single(p => p.Key == target.Key);
+            ChooseFile(file, piece);
+        }
+        Sections.SelectedItem = EditorTab;
+        Map.Focus();
+    }
+
     private static void LaunchLink(Window owner, string value)
     {
         try
@@ -19,9 +61,9 @@ public partial class MainWindow
 
     private void OpenSources(object sender, RoutedEventArgs e)
     {
-        var piece = Selected;
-        var label = piece.Span == null ? piece.Display.Name : "this panorama";
-        var key = piece.Span == null ? piece.Display.Id : string.Join("|", piece.Span.Members.Order());
+        var target = CurrentTarget;
+        var label = target.Name;
+        var key = target.SourceKey;
         var modal = new Prompt(this, "Photo sources",
             "Open a community or photography site in your browser. Save the pictures you like, then choose the files in Triptych. No feeds or automatic downloads.",
             "Open in browser", 585);
@@ -42,14 +84,14 @@ public partial class MainWindow
         modal.Fields.Children.Add(sources);
         modal.Fields.Children.Add(selected);
         modal.Fields.Children.Add(tools);
-        string Default() => _session.Data.Favorites.GetValueOrDefault(key) ?? WebLinks.Suggested(piece.Target, piece.Span != null);
+        string Default() => _session.Data.Favorites.GetValueOrDefault(key) ?? WebLinks.Suggested(target.Bounds, target.Members != null);
         string? Url() => (sources.SelectedItem as ListBoxItem)?.Tag as string;
         void Populate(string? focus)
         {
             sources.Items.Clear();
             foreach (var url in _session.Data.Shortcuts.OrderByDescending(u => u == Default()))
             {
-                var text = WebLinks.Caption(url) + (url == Default() ? "    ·    Default" : "");
+                var text = Catalog.Caption(url) + (url == Default() ? "    ·    Default" : "");
                 var item = new ListBoxItem
                 {
                     Tag = url,
@@ -77,7 +119,7 @@ public partial class MainWindow
             if (link == null) return;
             try
             {
-                _session.Update(data => { if (!data.Shortcuts.Contains(link)) data.Shortcuts.Add(link); });
+                _session.Update(data => data.SetShortcut(link, true));
                 Populate(link);
             }
             catch (Exception ex) { modal.Error(ex.Message); }
@@ -93,11 +135,7 @@ public partial class MainWindow
             if (Url() is not { } url) return;
             try
             {
-                _session.Update(data =>
-                {
-                    data.Shortcuts.Remove(url);
-                    foreach (var id in data.Favorites.Where(p => p.Value == url).Select(p => p.Key).ToList()) data.Favorites.Remove(id);
-                });
+                _session.Update(data => data.SetShortcut(url, false));
                 Populate(null);
             }
             catch (Exception ex) { modal.Error(ex.Message); }
@@ -105,6 +143,7 @@ public partial class MainWindow
         Populate(null);
         modal.CancelAction.Content = "Close";
         if (modal.ShowDialog() == true && Url() is { } chosen) LaunchLink(this, chosen);
+        if (Discovering) Discover.ShowFor(_session, Scene, Selected, Map.Multi);
     }
 
     private void EditSourceLink(object sender, RoutedEventArgs e)
@@ -144,11 +183,12 @@ public partial class MainWindow
 
     private void OpenLibrary(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        var library = new PhotoLibrary(this, _session, Selected);
+        var target = CurrentTarget;
+        var library = new PhotoLibrary(this, _session, target);
         if (library.ShowDialog() == true && library.ChosenPath is { } path)
         {
-            Map.Multi.Clear();
-            ChooseFile(path);
+            if (Discovering) PreviewLocalFile(target, path);
+            else ChooseFile(path);
         }
         else UpdateInspector();
     });

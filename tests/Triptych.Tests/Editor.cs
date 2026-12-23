@@ -42,6 +42,7 @@ internal static partial class Program
             if (folder != null) Screenshot(root, Path.Combine(folder, name + ".png"));
         }
         Capture("desktop");
+        CheckDiscover(window, desk, session, folder);
         VerifyDialogs(window, session, images, folder);
         Check(window.Map.Selected?.Display.Id == "acer" && !window.ApplyButton.IsEnabled, "Default primary display.");
         window.Dimmer.Value = 37;
@@ -93,6 +94,13 @@ internal static partial class Program
             Layout(actual.Shell, 1160, 790);
             Check(!actual.ApplyButton.IsEnabled && live.Dirty().Count == 0, "Windows first run should be clean.");
             Check(actual.Map.Scene!.Pieces.Count == live.Snapshot.Displays.Count, "Windows map target count.");
+            actual.Sections.SelectedItem = actual.DiscoverTab;
+            Layout(actual.Shell, 1160, 790);
+            var choices = actual.Discover.Targets.Items.Cast<DiscoverTarget>().ToArray();
+            Check(live.Snapshot.Displays.All(d => choices.Any(t => t.Piece?.Display.Id == d.Id && t.Bounds == d.Bounds)),
+                "Discover must offer each screen with its actual Windows coordinates.");
+            Check(actual.Discover.Target?.Bounds == live.Snapshot.Primary.Bounds && !live.HasEdits,
+                "Discover must start on the primary display without editing the desktop.");
             actual.Close();
         }
         app.Shutdown();
@@ -135,7 +143,7 @@ internal static partial class Program
         try
         {
             session.Update(data => { foreach (string path in files) data.RememberPhoto(path); });
-            var gallery = new PhotoLibrary(owner, session, owner.Map.Selected!);
+            var gallery = new PhotoLibrary(owner, session, DiscoverTarget.FromPiece(owner.Map.Selected!, session.Snapshot));
             gallery.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             PumpUntil(() => gallery.Gallery.Items.Count == files.Length);
             var body = (FrameworkElement)gallery.Content;

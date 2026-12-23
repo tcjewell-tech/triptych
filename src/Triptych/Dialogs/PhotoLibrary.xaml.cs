@@ -13,12 +13,12 @@ internal sealed record LibraryTile(string Path, BitmapSource? Thumbnail, string 
     public string Name => System.IO.Path.GetFileName(Path);
     public string FitColor => Thumbnail == null || Enlarged ? "#FFD09A" : "#86D6FF";
 
-    public static LibraryTile Read(string path, Piece destination)
+    public static LibraryTile Read(string path, DiscoverTarget destination)
     {
         try
         {
             var photo = PhotoReader.Read(path, 368);
-            var frame = Framing.Calculate(new Picture(), photo.Width, photo.Height, destination.Target, destination.Visible);
+            var frame = Framing.Calculate(new Picture(), photo.Width, photo.Height, destination.Bounds, destination.Visible);
             var enlarged = frame.Scale > 1.005;
             var info = $"{Math.Round(frame.Visible * 100)}% visible" + (enlarged ? $"   ·   +{Math.Round(100 * (frame.Scale - 1))}% enlarged" : "");
             return new(path, photo.Image, $"{photo.Width} × {photo.Height}", info, enlarged, frame.Visible);
@@ -33,20 +33,20 @@ internal sealed record LibraryTile(string Path, BitmapSource? Thumbnail, string 
 public partial class PhotoLibrary : Window
 {
     private readonly EditorSession _session;
-    private readonly Piece _target;
+    private readonly DiscoverTarget _target;
     private readonly CancellationTokenSource _closing = new();
     private readonly List<LibraryTile> _tiles = [];
     private bool _loading;
     public string? ChosenPath { get; private set; }
 
-    internal PhotoLibrary(Window owner, EditorSession session, Piece target)
+    internal PhotoLibrary(Window owner, EditorSession session, DiscoverTarget target)
     {
         Owner = owner;
         _session = session;
         _target = target;
         InitializeComponent();
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 32);
-        Destination.Text = $"Fill preview for {target.Label}   ·   {target.Target.Size}   ·   Photos needing enlargement appear last.";
+        Destination.Text = $"Fill preview for {target.Label}   ·   Photos needing enlargement appear last.";
         Loaded += async (_, _) => await ReadFiles(_session.Data.Library.Select(x => x.Path).ToArray(), false);
         Closed += (_, _) => _closing.Cancel();
     }
@@ -87,7 +87,7 @@ public partial class PhotoLibrary : Window
             Info.Text = invalid > 0 ? $"{invalid} unavailable picture(s). Check the original file or choose a JPEG or PNG." :
                 "Only pictures you choose are included. Removing an entry leaves the original file in place.";
             _loading = false;
-            Populate(import ? result.FirstOrDefault()?.Path : _target.Picture.Path);
+            Populate(import ? result.FirstOrDefault()?.Path : _target.Piece?.Picture.Path);
         }
         catch (Exception ex) { if (!stop.IsCancellationRequested) Info.Text = ex.Message; }
         finally { _loading = false; Import.IsEnabled = true; UpdateButtons(); }
@@ -120,7 +120,7 @@ public partial class PhotoLibrary : Window
         if (Use == null) return;
         var selected = Gallery.SelectedItem as LibraryTile;
         Link.IsEnabled = Remove.IsEnabled = selected != null && !_loading;
-        Use.IsEnabled = selected?.Thumbnail != null && !_target.Paused && !_loading;
+        Use.IsEnabled = selected?.Thumbnail != null && _target.CanUse && !_loading;
     }
 
     private async void AddPhotos(object sender, RoutedEventArgs e)

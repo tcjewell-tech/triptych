@@ -21,13 +21,15 @@ public partial class MainWindow
         if (file != null) ChooseFile(file);
     });
 
-    internal void ChooseFile(string file)
+    internal void ChooseFile(string file, Piece? destination = null)
     {
-        var piece = Selected;
+        var piece = destination ?? Selected;
         if (piece.Paused) throw new InvalidOperationException("Unlink the paused span before changing the photo.");
         _ = PhotoReader.Read(file, 1280);
         var previous = piece.Picture.Path;
-        bool locate = Map.Cache.Error(previous) != null;
+        // Discover replaces only its explicit destination. The editor's Locate command
+        // additionally repairs other references to the same missing original.
+        bool locate = destination == null && Map.Cache.Error(previous) != null;
         _session.Update(data =>
         {
             var existing = data.Photo(previous);
@@ -46,7 +48,8 @@ public partial class MainWindow
         }
         else piece.Picture.ResetCrop();
         Map.Multi.Clear();
-        Rebuild(true, locate ? "Photo located in this draft. Save the profile to remember the new path." : null);
+        Rebuild(true, locate ? "Photo located in this draft. Save the profile to remember the new path." : null,
+            destination?.Display.Id, destination?.Address);
     }
 
     private void FramingChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

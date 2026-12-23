@@ -23,6 +23,19 @@ internal sealed class Workspace
     public List<string> Shortcuts { get; set; } = WebLinks.Defaults.Select(WebLinks.Community).ToList();
     public Dictionary<string, string> Favorites { get; set; } = [];
 
+    public void SetShortcut(string url, bool saved)
+    {
+        url = WebLinks.Parse(url, false);
+        if (saved)
+        {
+            if (!Shortcuts.Contains(url)) Shortcuts.Add(url);
+            return;
+        }
+        Shortcuts.RemoveAll(link => link == url);
+        foreach (var key in Favorites.Where(p => p.Value == url).Select(p => p.Key).ToArray())
+            Favorites.Remove(key);
+    }
+
     public LibraryItem? Photo(string path) =>
         Library.FirstOrDefault(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase));
 

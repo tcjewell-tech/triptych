@@ -29,6 +29,8 @@ public partial class MainWindow : Window
         _session = session;
         _observeDisplays = observeDisplays;
         InitializeComponent();
+        Discover.Browse += url => LaunchLink(this, url);
+        Discover.Choose += SelectSavedPhoto;
         var work = SystemParameters.WorkArea;
         Height = Math.Min(Height, Math.Max(MinHeight, work.Height - 44));
         Width = Math.Min(Width, Math.Max(MinWidth, work.Width - 44));
@@ -110,6 +112,7 @@ public partial class MainWindow : Window
         Map.Divider = previousEdge == null || display != null ? piece.Parent :
             scene.Edges.FirstOrDefault(edge => edge.Parent == previousEdge.Parent) ?? piece.Parent;
         UpdateInspector(message);
+        if (Discovering) Discover.ShowFor(_session, Scene, Selected, Map.Multi);
     }
 
     private void SelectPiece(Piece piece, bool ctrl)
@@ -259,8 +262,26 @@ public partial class MainWindow : Window
 
     private void WindowKey(object sender, KeyEventArgs e)
     {
-        if (_busy || Keyboard.FocusedElement is TextBox) return;
+        if (_busy) return;
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        if (ctrl && e.Key is Key.D1 or Key.D2)
+        {
+            Sections.SelectedItem = e.Key == Key.D1 ? EditorTab : DiscoverTab;
+            if (Discovering) Discover.Query.Focus(); else Map.Focus();
+            e.Handled = true;
+            return;
+        }
+        if (Discovering)
+        {
+            if (ctrl && e.Key == Key.F) { Discover.Query.Focus(); Discover.Query.SelectAll(); }
+            else if (e.Key == Key.F5) RefreshDesktop(this, new());
+            else if (ctrl && e.Key == Key.O && Discover.Target is { } target) SelectSavedPhoto(target);
+            else if (ctrl && e.Key == Key.L) OpenLibrary(this, new());
+            else return;
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.FocusedElement is TextBox) return;
         switch (e.Key)
         {
             case Key.F5: RefreshDesktop(this, new()); break;

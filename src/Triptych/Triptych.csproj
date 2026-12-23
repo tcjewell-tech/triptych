@@ -10,5 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Triptych.Tests" />
+    <Resource Include="Discovery/Previews/*.jpg" />
   </ItemGroup>
 </Project>
